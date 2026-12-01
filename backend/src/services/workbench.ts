@@ -1,6 +1,7 @@
 import { Evaluation, Listing, PriceRow, ProductSpecs, Settings, SimilarResearch, SourceInfo } from '../types'
 import {
   ASI_CATEGORIES,
+  normalizeAsiCategory,
   ASI_THEMES,
   ASI_MATERIALS,
   ASI_IMPRINT_METHODS,
@@ -85,20 +86,54 @@ const pickEnumMany = (allowed: readonly string[], values: unknown): string[] => 
 }
 
 /** GLS 类目主词 → ASI 一级大类：typeOfProduct 兜底推断（旧逻辑回退 GLS 细分类目 → 字段非法） */
+/**
+ * GLS 类目主词 → ASI 一级大类（Type of Product 兜底推断）。
+ *
+ * 顺序有讲究：越具体的往前放（蓝牙音箱是 Audio & Video，不是泛的 Consumer Electronics）。
+ */
 const GLS_PREFIX_TO_TYPE: Array<[RegExp, string]> = [
+  [/headphone|earbud|speaker|audio|video|microphone|webcam/i, 'Audio & Video Equipment'],
+  [/phone|tablet|laptop|computer|mouse|keyboard|charger|cable|usb|power bank|hub|phone case/i, 'Mobile & Computer Accessories'],
+  [/electronic|tech|gadget|led light|flashlight/i, 'Consumer Electronics'],
   [/bottle|mug|cup|tumbler|flask|stein|pitcher|wine glass|shot glass|coaster|drinkware/i, 'Drinkware'],
-  [/bag|tote|backpack|luggage|duffel|wallet|cooler bag/i, 'Bags & Luggage'],
-  [/cap|hat|visor|beanie|headwear|bandana/i, 'Caps & Hats'],
-  [/pen|pencil|marker|highlighter|crayon/i, 'Writing Instruments'],
-  [/keychain|key chain|key tag|keyring|lanyard|badge/i, 'Key Chains'],
-  [/notebook|journal|planner|calendar|folder|portfolio|stationery|desk|office/i, 'School, Office, & Craft Supplies'],
-  [/shirt|apparel|jacket|hoodie|polo|apron|pajama|shoe|slipper|sandal|footwear|sock/i, 'Apparel & Outerwear'],
-  [/tool|knife|flashlight|multitool|hardware|tape measure/i, 'Tools & Hardware'],
-  [/kitchen|cutlery|utensil|cutting board|grater|peeler/i, 'Kitchen & Dining'],
-  [/toy|game|puzzle|novelty|yo-yo|frisbee/i, 'Toys, Games, & Novelties'],
-  [/electronic|tech|charger|cable|usb|speaker|earbud|power bank|mouse/i, 'Electronics & Tech Products'],
+  [/luggage|travel gear|suitcase|packing cube/i, 'Luggage & Travel Gear'],
+  [/bag|tote|backpack|pouch|walle?t|clutch|cooler bag/i, 'Bags & Totes'],
+  [/eyewear|sunglass|glasses|goggle/i, 'Eyewear & Accessories'],
+  [/jewel|necklace|bracelet|earring|ring|watch/i, 'Jewelry & Watches'],
+  [/cap|hat|visor|beanie|headwear|bandana/i, 'Headwear'],
+  [/sock|slipper|sandal|shoe|footwear|boot/i, 'Footwear'],
+  [/jacket|hoodie|outerwear|coat|vest|poncho/i, 'Outerwear'],
+  [/shirt|tee|polo|apparel|apron|pajama|uniform|workwear/i, 'Apparel & Performance Wear'],
+  [/keychain|key chain|key tag|keyring/i, 'Key Chains'],
+  [/lanyard|badge holder|badge reel/i, 'Lanyards, Badges, & Badge Holders'],
+  [/magnet|button|sticker|decal/i, 'Magnets & Buttons, Stickers & Decals'],
+  [/sign|banner|flag|display|booth/i, 'Signs, Banners, Flags, & Displays'],
+  [/pen|pencil|marker|highlighter|crayon/i, 'Office Supplies'],
+  [/notebook|journal|planner|calendar|folder|portfolio|stationery|desk|office/i, 'Office Supplies'],
+  [/craft|art supply|creative/i, 'Craft & Creative Supplies'],
+  [/kitchen|cutlery|utensil|cutting board|grater|peeler|cookware/i, 'Housewares'],
+  [/tool|knife|multitool|hardware|tape measure|hammer|wrench/i, 'Tools & Hardware'],
+  [/toy|game|puzzle|plush/i, 'Toys & Games'],
+  [/novelty|gag gift|squish/i, 'Novelty & Specialty Items'],
+  [/pet|dog|cat/i, 'Pet Supplies'],
+  [/food|beverage|snack|candy|coffee|tea|chocolate/i, 'Food & Beverages'],
+  [/medical|first aid|bandage|thermometer/i, 'Medical & First Aid'],
+  [/safety|ppe|mask|glove|sanitizer|reflective/i, 'Safety & Protective Equipment'],
+  [/furniture|chair|stool|table|cabinet/i, 'Furniture'],
+  [/home decor|frame|candle|vase|ornament/i, 'Home Decor'],
+  [/garden|planter|seed|outdoor living/i, 'Outdoor Living & Garden'],
+  [/camping|tent|hiking|picnic|cooler/i, 'Outdoor & Camping Gear'],
+  [/sport|fitness|yoga|gym|golf|baseball|basketball|soccer/i, 'Sports & Fitness'],
+  [/party|balloon|confetti/i, 'Party Supplies'],
+  [/packag|gift box|gift bag|ribbon/i, 'Packaging & Presentation'],
+  [/paper|print|book|publication|poster/i, 'Paper, Print, & Publications'],
+  [/tobacco|vape|cannabis|cigar|ashtray|lighters?/i, 'Tobacco & Cannabis Products'],
+  [/beauty|cosmetic|lotion|sunscreen|personal care|lip balm/i, 'Personal Care & Beauty'],
+  [/automotive|car accessory|tire|license plate/i, 'Automotive Accessories'],
+  [/award|trophy|plaque|medal/i, 'Awards & Trophies'],
+  [/baby|toddler|child|kids/i, 'Baby, Toddler, & Child Items'],
+  [/storage|organizer|bin|basket/i, 'Storage & Organization'],
 ]
-
 const guessTypeOfProduct = (glsCategory: string): string => {
   const hay = glsCategory.toLowerCase()
   for (const [re, t] of GLS_PREFIX_TO_TYPE) if (re.test(hay)) return t
@@ -1352,7 +1387,7 @@ function normalizeListing(
     }),
     category: primaryCategory,
     typeOfProduct: (() => {
-      const hit = pickEnum(ASI_CATEGORIES, raw.typeOfProduct, '')
+      const hit = pickEnum(ASI_CATEGORIES, normalizeAsiCategory(String(raw.typeOfProduct ?? '')), '')
       if (hit) return hit
       return guessTypeOfProduct(primaryCategory)
     })(),
@@ -1737,7 +1772,8 @@ export async function regenerateListingFields(
     }
   }
   if ('typeOfProduct' in out && typeof out.typeOfProduct === 'string') {
-    out.typeOfProduct = fuzzyEnumMatch(ASI_CATEGORIES, out.typeOfProduct) ?? out.typeOfProduct
+    const v = normalizeAsiCategory(out.typeOfProduct)
+    out.typeOfProduct = fuzzyEnumMatch(ASI_CATEGORIES, v) ?? v
   }
   if ('imprintMethods' in out) {
     const list = Array.isArray(out.imprintMethods) ? (out.imprintMethods as string[]) : []

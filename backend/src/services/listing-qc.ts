@@ -13,7 +13,7 @@
  *  - 只有 error 全过才算 ok=true。
  */
 
-import { ASI_CATEGORIES, ASI_MATERIALS, ASI_THEMES, LIMITS, MATERIAL_DICT } from '../constants/asi'
+import { ASI_CATEGORIES, ASI_MATERIALS, ASI_THEMES, LIMITS, MATERIAL_DICT, normalizeAsiCategory } from '../constants/asi'
 import { GLS_CATEGORIES } from '../constants/gls-categories'
 import type { Listing, ProductSpecs, SourceInfo } from '../types'
 import { SPEC_FIELDS, UNKNOWN } from './spec-fields'
@@ -290,7 +290,9 @@ export function runListingQc(input: QcInput): ListingQcReport {
   const primary = str(listing.category)
   const badCats = catList.filter((c) => !(GLS_CATEGORIES as readonly string[]).includes(c))
   const catMismatch = Boolean(primary) && catList.length > 0 && primary !== catList[0]
-  const badType = listing.typeOfProduct ? !(ASI_CATEGORIES as readonly string[]).includes(str(listing.typeOfProduct)) : false
+  // 历史 listing 里可能是旧版 28 类的值：先按映射表换算，换算不出来才算不合法
+  const typeOfProduct = normalizeAsiCategory(str(listing.typeOfProduct))
+  const badType = typeOfProduct ? !(ASI_CATEGORIES as readonly string[]).includes(typeOfProduct) : false
   checks.push({
     key: 'categories',
     label: '类目在 GLS 类目表内、主类目 = Categories[0]、ASI 类别合法',
@@ -304,7 +306,7 @@ export function runListingQc(input: QcInput): ListingQcReport {
           : catMismatch
             ? `主类目「${primary}」与 Categories[0]「${catList[0]}」不一致`
             : badType
-              ? `ASI 类别「${str(listing.typeOfProduct)}」不在 28 个大类里`
+              ? `ASI 类别「${str(listing.typeOfProduct)}」不在当前 ${ASI_CATEGORIES.length} 个大类里`
               : `已选：${catList.join(' / ')}`,
   })
 

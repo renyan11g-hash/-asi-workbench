@@ -53,7 +53,7 @@ import { api, getErrorMessage, listingToText } from '@/lib/api'
 import { useProduct, useSettings } from '@/hooks/use-data'
 import { useDraft, loadDraft } from '@/hooks/useDraft'
 import { Listing, PriceRow, ProductImage, SimilarResearch, SourceInfo } from '@/types'
-import { ASI_CATEGORIES, ASI_IMPRINT_METHODS, ASI_MATERIALS, ASI_THEMES } from '@/constants/asi'
+import { ASI_CATEGORIES, ASI_CATEGORY_ZH, ASI_IMPRINT_METHODS, ASI_MATERIALS, ASI_THEMES } from '@/constants/asi'
 import { CategoryPicker } from '@/components/CategoryPicker'
 
 function Field({
@@ -1702,7 +1702,7 @@ export default function ListingEditor() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                   label="Type of Product（ASI 一级大类，单选）"
-                  hint="从 ASI 28 个一级大类中选出最符合产品的一项；提交表 E 列"
+                  hint={`从 ASI ${ASI_CATEGORIES.length} 个一级大类中选出最符合产品的一项；提交表 E 列`}
                   required
                 >
                   <select
@@ -1711,9 +1711,16 @@ export default function ListingEditor() {
                     onChange={(e) => patch({ typeOfProduct: e.target.value || undefined })}
                   >
                     <option value="">未选择</option>
+                    {/* 历史值（旧版 28 类）还没迁移到库时，先原样显示，别让下拉框看起来是空的 */}
+                    {listing.typeOfProduct &&
+                      !(ASI_CATEGORIES as readonly string[]).includes(listing.typeOfProduct) && (
+                        <option value={listing.typeOfProduct}>
+                          {listing.typeOfProduct}（旧分类，请重新选择）
+                        </option>
+                      )}
                     {ASI_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
-                        {c}
+                        {ASI_CATEGORY_ZH[c] ? `${c} · ${ASI_CATEGORY_ZH[c]}` : c}
                       </option>
                     ))}
                   </select>

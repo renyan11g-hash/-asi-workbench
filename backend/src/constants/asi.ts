@@ -4,37 +4,146 @@
  * 这是单一事实源 —— 前后端各持一份镜像，请保持同步。
  */
 
-/** ASI 28 个一级大类（与 ASI 平台搜索下拉一致） */
+/** ASI 一级大类（Type of Product，与 ASI 平台搜索下拉一致） */
 export const ASI_CATEGORIES = [
-  'Apparel & Outerwear',
+  'Apparel & Performance Wear',
+  'Apparel Accessories',
+  'Audio & Video Equipment',
   'Automotive Accessories',
   'Awards & Trophies',
   'Baby, Toddler, & Child Items',
-  'Bags & Luggage',
-  'Caps & Hats',
+  'Bags & Totes',
+  'Consumer Electronics',
+  'Craft & Creative Supplies',
+  'Desk Accessories & Organization',
   'Drinkware',
-  'Electronics & Tech Products',
   'Equipment and Business Services',
-  'Food, Beverage & Tobacco',
-  'Health, Beauty & Wellness',
-  'Home & Garden',
-  'Jewelry and Accessories',
+  'Event & Fan Gear',
+  'Eyewear & Accessories',
+  'Food & Beverages',
+  'Footwear',
+  'Furniture',
+  'Headwear',
+  'Home Decor',
+  'Housewares',
+  'Jewelry & Watches',
   'Key Chains',
-  'Kitchen & Dining',
-  'Lanyard, Badges, & Badge Holders',
+  'Lanyards, Badges, & Badge Holders',
+  'Luggage & Travel Gear',
   'Magnets & Buttons, Stickers & Decals',
+  'Medical & First Aid',
+  'Mobile & Computer Accessories',
+  'Novelty & Specialty Items',
+  'Office Supplies',
+  'Outdoor & Camping Gear',
+  'Outdoor Living & Garden',
+  'Outerwear',
+  'Packaging & Presentation',
+  'Paper, Print, & Publications',
   'Party Supplies',
+  'Personal Care & Beauty',
+  'Personal Carry & Organization',
   'Pet Supplies',
-  'Publications',
-  'School, Office, & Craft Supplies',
+  'Safety & Protective Equipment',
   'Signs, Banners, Flags, & Displays',
-  'Sports, Fitness, & Outdoors',
+  'Sports & Fitness',
   'Storage & Organization',
+  'Tobacco & Cannabis Products',
   'Tools & Hardware',
-  'Toys, Games, & Novelties',
-  'Writing Instruments',
+  'Toys & Games',
+  'Uniforms & Workwear',
   'Other',
 ] as const
+
+/** 一级大类的中文名（界面显示用；与 ASI_CATEGORIES 一一对应） */
+export const ASI_CATEGORY_ZH: Record<string, string> = {
+  'Apparel & Performance Wear': '服装与功能性服饰',
+  'Apparel Accessories': '服装配饰',
+  'Audio & Video Equipment': '影音设备',
+  'Automotive Accessories': '汽车配件',
+  'Awards & Trophies': '奖项与奖杯',
+  'Baby, Toddler, & Child Items': '婴幼儿与儿童用品',
+  'Bags & Totes': '箱包与手提袋',
+  'Consumer Electronics': '消费电子产品',
+  'Craft & Creative Supplies': '工艺与创意用品',
+  'Desk Accessories & Organization': '桌面配件与收纳用品',
+  'Drinkware': '饮具',
+  'Equipment and Business Services': '设备与商业服务',
+  'Event & Fan Gear': '赛事与粉丝周边',
+  'Eyewear & Accessories': '眼镜及配饰',
+  'Food & Beverages': '食品与饮品',
+  'Footwear': '鞋类',
+  'Furniture': '家具',
+  'Headwear': '帽类',
+  'Home Decor': '家居装饰',
+  'Housewares': '家居用品',
+  'Jewelry & Watches': '珠宝与腕表',
+  'Key Chains': '钥匙扣',
+  'Lanyards, Badges, & Badge Holders': '挂绳、徽章及证件套',
+  'Luggage & Travel Gear': '箱包与旅行用品',
+  'Magnets & Buttons, Stickers & Decals': '磁贴、徽章、贴纸及装饰贴',
+  'Medical & First Aid': '医疗与急救用品',
+  'Mobile & Computer Accessories': '手机及电脑配件',
+  'Novelty & Specialty Items': '创意礼品与特色商品',
+  'Office Supplies': '办公用品',
+  'Outdoor & Camping Gear': '户外与露营装备',
+  'Outdoor Living & Garden': '户外生活与园艺',
+  'Outerwear': '外套',
+  'Packaging & Presentation': '包装与展示用品',
+  'Paper, Print, & Publications': '纸制品、印刷品及出版物',
+  'Party Supplies': '派对用品',
+  'Personal Care & Beauty': '个人护理与美妆',
+  'Personal Carry & Organization': '随身物品与收纳整理',
+  'Pet Supplies': '宠物用品',
+  'Safety & Protective Equipment': '安全与防护装备',
+  'Signs, Banners, Flags, & Displays': '标识、横幅、旗帜及展示架',
+  'Sports & Fitness': '体育与健身',
+  'Storage & Organization': '收纳与整理用品',
+  'Tobacco & Cannabis Products': '烟草与大麻产品',
+  'Tools & Hardware': '工具与五金件',
+  'Toys & Games': '玩具与游戏',
+  'Uniforms & Workwear': '制服与工作服',
+  'Other': '其他',
+}
+
+/**
+ * 旧版 28 类的值 → 新版 47 类。
+ *
+ * ASI 2026 年调整了 Type of Product 表（拆出了 Consumer Electronics / Furniture /
+ * Headwear / Outerwear / Luggage & Travel Gear 等）。历史 listing 里存的是旧值，
+ * 不换算的话：详情页下拉框显示不出来、QC 会报「类别不合法」、ESPC 导出会被拒。
+ */
+export const LEGACY_ASI_CATEGORY_MAP: Record<string, string> = {
+  'Apparel & Outerwear': 'Apparel & Performance Wear',
+  'Bags & Luggage': 'Bags & Totes',
+  'Caps & Hats': 'Headwear',
+  'Electronics & Tech Products': 'Consumer Electronics',
+  'Food, Beverage & Tobacco': 'Food & Beverages',
+  'Health, Beauty & Wellness': 'Personal Care & Beauty',
+  'Home & Garden': 'Housewares',
+  'Jewelry and Accessories': 'Jewelry & Watches',
+  'Kitchen & Dining': 'Housewares',
+  'Lanyard, Badges, & Badge Holders': 'Lanyards, Badges, & Badge Holders',
+  'Publications': 'Paper, Print, & Publications',
+  'School, Office, & Craft Supplies': 'Office Supplies',
+  'Sports, Fitness, & Outdoors': 'Sports & Fitness',
+  'Toys, Games, & Novelties': 'Toys & Games',
+  'Writing Instruments': 'Office Supplies',
+}
+
+/** 把任意历史值/大小写变体换算成当前合法大类；换算不出来原样返回 */
+export function normalizeAsiCategory(value: string): string {
+  const v = String(value ?? '').trim()
+  if (!v) return ''
+  if ((ASI_CATEGORIES as readonly string[]).includes(v)) return v
+  const lower = v.toLowerCase()
+  const ci = (ASI_CATEGORIES as readonly string[]).find((c) => c.toLowerCase() === lower)
+  if (ci) return ci
+  const legacy = LEGACY_ASI_CATEGORY_MAP[v]
+  if (legacy) return legacy
+  const legacyCi = Object.entries(LEGACY_ASI_CATEGORY_MAP).find(([k]) => k.toLowerCase() === lower)
+  return legacyCi ? legacyCi[1] : v
+}
 
 /** ASI 主题库 —— 选 5 个，含 Anniversary / Sustainable 作为万金油兜底 */
 export const ASI_THEMES = [
