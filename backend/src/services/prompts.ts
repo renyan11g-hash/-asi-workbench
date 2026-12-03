@@ -656,7 +656,7 @@ IMPORTANT — Answers from the salesperson below MUST be respected verbatim:
     if (asins.length) parts.push(`- Amazon same-product ASINs: ${asins.join('; ')}`)
     if (similar.referenceTitles?.length) parts.push(`- Reference titles: ${similar.referenceTitles.join(' | ')}`)
     if (!parts.length) return ''
-    return `\n\nMARKET RESEARCH (from the "find similar" analysis of this product's images — treat as the authoritative source for step 1 of the KEYWORD BUILD PROCESS; use these ASINs, search terms and brands as the real traffic-word source, do NOT invent different ones):\n${parts.join('\n')}`
+    return `\n\nMARKET RESEARCH (from the "find similar" analysis of this product's images — use these ASI distributor terms and same-product references as evidence; Amazon terms are candidate consumer phrases, not proof of ASI search volume or ranking):\n${parts.join('\n')}`
   })()
 
   const user = `Create an ASI/PPAI compliant product for the US promotional products industry.
@@ -697,7 +697,7 @@ REFERENCE ENUMERATIONS (pick from these EXACT strings, do NOT invent new ones)- 
   ${imprintConstraint}
 - Color style: translate each Chinese color to its ASI English form, join with "/" (e.g. "Black/Gray/Brown/Orange/Army Green").
 
-KEYWORD SEED LIBRARY (high-frequency US promo terms, drawn from asinseed / Amazon promo research, already deduplicated; pick only ones that are RELEVANT to this product, do NOT stuff):
+KEYWORD SEED LIBRARY (candidate promotional purchasing/use phrases; these are not verified search-volume terms. Select only when genuinely relevant to this exact product; do NOT stuff):
 ${SEED_KEYWORDS.join(', ')}
 
 KEYWORD BUILD PROCESS — FIVE-DIMENSION COVERAGE:
@@ -761,8 +761,7 @@ Quality bar: every claim must come from 1688 source OR the salesperson's answers
 }
 
 /**
- * 关键词补词（第二轮）：首轮返回不足 30 组时，按同一套 KEYWORD BUILD PROCESS 让 AI 再补一次。
- * 程序化填充只在这轮补词之后才兜底，不允许泛词/服务承诺词抢先占位。
+ * 关键词补词（第二轮）：首轮少于30组时，让 AI 仅补充仍有依据且有独立搜索价值的完整词组；不足30组可以结束，不做程序化凑词。
  */
 export function buildKeywordTopUpPrompt(input: {
   source: SourceInfo
