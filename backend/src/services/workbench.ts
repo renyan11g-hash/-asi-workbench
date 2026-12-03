@@ -696,254 +696,41 @@ export async function chatEvaluateSource(
   }
 }
 
-/** 清理并限制单条关键词：≤30 字符、≤4 单词、Title Case、剔除品牌词 */
+/** 清理单条完整关键词短语：≤30字符、≤4词、英文 Title Case、剔除品牌词；超长词组直接拒绝。 */
 function cleanKeyword(k: string): string {
-  let v = k.trim()
-  if (!v) return ''
-  // 去前后引号
-  v = v.replace(/^["']+|["']+$/g, '')
-  // 拆词并 Title Case
-  const parts = v.split(/\s+/).filter(Boolean)
-  const filtered = parts.filter((w) => {
-    const wlow = w.toLowerCase().replace(/[^a-z0-9]/g, '')
-    return !BRAND_BLOCKLIST.includes(wlow)
-  })
-  if (filtered.length > LIMITS.keywordWords) return ''
-  v = filtered.map(toTitleCase).join(' ')
-  if (v.length > LIMITS.keywordGroup) v = v.slice(0, LIMITS.keywordGroup).trim()
-  return v
+  let value = String(k ?? '').trim().replace(/^[\"']+|[\"']+$/g, '').replace(/\\s+/g, ' ')
+  if (!value || value.length > LIMITS.keywordGroup) return ''
+  if (!/^[A-Za-z0-9][A-Za-z0-9 &'’/-]*$/.test(value)) return ''
+  const parts = value.split(/\\s+/).filter(Boolean)
+  if (!parts.length || parts.length > LIMITS.keywordWords) return ''
+  const filtered = parts.filter((word) => !BRAND_BLOCKLIST.includes(word.toLowerCase().replace(/[^a-z0-9]/g, '')))
+  if (filtered.length !== parts.length) return ''
+  return filtered.map(toTitleCase).join(' ')
 }
-
-/**
- * 关键词清洗 + 单词级全局去重 + 限 30 组。
- * 与下游去重工具（把所有词拆开全局去重后再重新打包）对齐：
- * 任一英文单词在全部 30 组中只允许出现一次，否则该组会被工具拆散，等效于无效关键词。
- * 不足 30 组时先用「属性 + 产品名词」补真实 ASI 搜索词（Vacuum Tumbler / Travel Charging Station）：
- * 名词取自产品自身标题与 GLS 类目，属性只取文案里确实出现过的词 + 场景定位词；
- * 全都凑不满才退到通用合规词，不再塞 Custom / Best / Factory Direct 这类泛词或服务承诺词。
- */
-export interface KeywordFillContext {
-  title?: string
-  description?: string
-  category?: string
-  categories?: string[]
-  typeOfProduct?: string
+function singularWord(word: string): string {
+  const value = word.toLowerCase()
+  if (value.length > 4 && value.endsWith('ies')) return `${value.slice(0, -3)}y`
+  if (value.length > 4 && /(sh|ch|x|ss|z)es$/.test(value)) return value.slice(0, -2)
+  if (value.length > 3 && value.endsWith('s') && !value.endsWith('ss') && !value.endsWith('us')) return value.slice(0, -1)
+  return value
 }
-
-/** 名词黑名单：泛词、单位、卖点形容词都不能当产品名词用 */
-const FILL_NOUN_STOPWORDS = new Set([
-  'the', 'and', 'for', 'with', 'from', 'this', 'that', 'your', 'our', 'its', 'all',
-  'new', 'set', 'sets', 'pack', 'packs', 'piece', 'pieces', 'pc', 'pcs', 'inch', 'cm',
-  'ml', 'oz', 'lb', 'kg', 'bpa', 'style', 'type', 'size', 'color', 'colors', 'design',
-  'custom', 'customized', 'personalized', 'printed', 'logo', 'branded', 'promotional',
-  'wholesale', 'bulk', 'gift', 'gifts', 'item', 'items', 'product', 'products', 'goods',
-  'quality', 'high', 'best', 'top', 'premium', 'luxury', 'cheap', 'unique', 'nice',
-  'creative', 'practical', 'useful', 'modern', 'simple', 'multi', 'multipurpose',
-  'universal', 'advertising', 'giveaway', 'promotion', 'promotions', 'campaign', 'kit',
-  'kits', 'blank', 'brilliant', 'budget', 'personal', 'personalization', 'durable',
-  'accessories', 'accessory', 'supplies', 'supply', 'equipment', 'services', 'service',
-  'other', 'others', 'general', 'misc', 'easy', 'plus', 'amp',
-])
-
-/** 材质词不当产品名词（Steel / Plastic 只能当定语，不能单独成词） */
-const FILL_MATERIAL_WORDS = new Set([
-  'stainless', 'steel', 'plastic', 'metal', 'canvas', 'leather', 'cotton', 'polyester',
-  'nylon', 'glass', 'ceramic', 'silicone', 'bamboo', 'wood', 'aluminum', 'abs', 'pu',
-  'pp', 'tpu', 'acrylic', 'rubber', 'brass', 'copper', 'cork', 'wool', 'felt', 'paper',
-])
-
-/** 物理属性词：只有产品自身文案里出现过才会被采用（避免把「可折叠」安到玻璃瓶上） */
-const FILL_PHYSICAL_ATTRS: readonly string[] = [
-  'Insulated', 'Vacuum', 'Sealed', 'Leakproof', 'Waterproof', 'Reusable', 'Washable',
-  'Foldable', 'Collapsible', 'Stackable', 'Lightweight', 'Compact', 'Slim', 'Mini',
-  'Portable', 'Pocket', 'Magnetic', 'Wireless', 'Rechargeable', 'Adjustable', 'Ergonomic',
-  'Reflective', 'Rustproof', 'Shatterproof', 'Double', 'Wall', 'Heavy', 'Duty', 'Rigid',
-  'Flexible', 'Thick', 'Lined', 'Padded', 'Vented', 'Locking', 'Rotating',
-]
-
-/** 场景/用途词：属于定位而非物理承诺，任何产品都能用（真实买家会这么搜） */
-const FILL_SCENE_ATTRS: readonly string[] = [
-  'Travel', 'Office', 'Desk', 'Home', 'Kitchen', 'Outdoor', 'Camping', 'Beach', 'Pool',
-  'Gym', 'Yoga', 'Hotel', 'Bar', 'Party', 'Wedding', 'School', 'Campus', 'Hospital',
-  'Warehouse', 'Workshop', 'Garage', 'Garden', 'Patio', 'Fishing', 'Hiking', 'Golf',
-  'Running', 'Commuting', 'Picnic', 'Tailgate', 'Festival', 'Concert', 'Conference',
-  'Seminar', 'Training', 'Recognition', 'Incentive', 'Retirement', 'Anniversary',
-  'Birthday', 'Holiday', 'Fundraiser', 'Donation',
-]
-
-const FILL_ATTR_SET = new Set([...FILL_PHYSICAL_ATTRS, ...FILL_SCENE_ATTRS].map((a) => a.toLowerCase()))
-
-/** 单复数归一：Bottle / Bottles 视为同一个词，避免两组只差一个 s 白占位置 */
-function singularWord(w: string): string {
-  const s = w.toLowerCase()
-  if (s.length > 4 && s.endsWith('ies')) return `${s.slice(0, -3)}y`
-  if (s.length > 4 && /(sh|ch|x|ss|z)es$/.test(s)) return s.slice(0, -2)
-  if (s.length > 3 && s.endsWith('s') && !s.endsWith('ss') && !s.endsWith('us')) return s.slice(0, -1)
-  return s
+function keywordPhraseKey(phrase: string): string {
+  return phrase.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\\s+/).map(singularWord).join(' ')
 }
-
-/** 拿不准是不是名词的词（-ed / -ing / -less 之类）不当名词用 */
-const FILL_ADJ_TAIL = /(ed|ing|ive|ous|less|proof|able|ible)$/
-
-/** 从产品自身文案里抽「产品名词」候选（英文核心名词在词尾） */
-function keywordFillNouns(ctx: KeywordFillContext): string[] {
-  const out: string[] = []
-  const seen = new Set<string>()
-  const push = (words: string[]): void => {
-    const clean = words
-      .map((w) => String(w).replace(/[^A-Za-z0-9]/g, ''))
-      .filter(Boolean)
-      .filter((w) => {
-        const low = w.toLowerCase()
-        if (w.length < 3 || /^\d/.test(w)) return false
-        if (FILL_NOUN_STOPWORDS.has(low) || FILL_ATTR_SET.has(low) || FILL_MATERIAL_WORDS.has(low)) return false
-        return true
-      })
-    if (!clean.length) return
-    const head = clean[clean.length - 1].toLowerCase()
-    // 词尾是形容词/材质词 → 抽出来的不是产品名词，丢弃
-    if (FILL_MATERIAL_WORDS.has(head) || FILL_ADJ_TAIL.test(head)) return
-    const key = clean.map((w) => singularWord(w)).join(' ')
-    if (seen.has(key)) return
-    seen.add(key)
-    out.push(clean.map(toTitleCase).join(' '))
+/** 最多30组；不拆词、不重组、不执行单词级去重、不自动补充无依据关键词。 */
+function cleanKeywordList(input: unknown): string[] {
+  const result: string[] = []
+  const seenPhrases = new Set<string>()
+  for (const raw of arr(input)) {
+    if (result.length >= LIMITS.keywordMax) break
+    const phrase = cleanKeyword(raw)
+    if (!phrase) continue
+    const key = keywordPhraseKey(phrase)
+    if (seenPhrases.has(key)) continue
+    seenPhrases.add(key)
+    result.push(phrase)
   }
-  // 1) 标题：先截到第一个介词为止（with / for / in …），再取词尾 2~4 词组成复合名词
-  const title = String(ctx.title ?? '')
-  const headPhrase = title.split(/\s+(?:with|for|in|on|at|by|from|to|of)\s+/i)[0] ?? title
-  const headWords = headPhrase.split(/[^A-Za-z0-9]+/).filter(Boolean)
-  const tail = (n: number): string[] => headWords.slice(Math.max(0, headWords.length - n))
-  for (const n of [2, 3, 4]) if (headWords.length >= n) push(tail(n))
-  if (!out.length) push(tail(1))
-  // 2) GLS 类目：破折号前是主名词（Bottles-Insulated → Bottles；Mugs & Steins-Metal → Mugs Stein）
-  for (const c of [ctx.category, ...(ctx.categories ?? [])]) {
-    if (!c) continue
-    const headPart = String(c).split('-')[0] ?? ''
-    push(headPart.split(/[^A-Za-z0-9]+/).filter(Boolean))
-  }
-  // 3) 以上都没抽到产品名词时，才退回 ASI Type 词（Drinkware / Electronics 太泛）
-  if (!out.length) {
-    for (const w of String(ctx.typeOfProduct ?? '').split(/[^A-Za-z0-9]+/).filter(Boolean)) push([w])
-  }
-  return out
-}
-
-/** 属性候选：先「产品文案里确实出现过的物理属性」，再「场景/用途定位词」 */
-function keywordFillAttrs(ctx: KeywordFillContext): string[] {
-  const text = [ctx.title, ctx.description, ctx.category, ...(ctx.categories ?? [])]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase()
-  const fromText = FILL_PHYSICAL_ATTRS.filter((a) => new RegExp(`\\b${a.toLowerCase()}\\b`).test(text))
-  return [...fromText, ...FILL_SCENE_ATTRS]
-}
-
-/** 最后兜底：全部合规、不含运输/服务承诺的通用词（只在产品名词组合用完时用） */
-const KEYWORD_GENERIC_FILLERS: readonly string[] = [
-  'Promotional Gift', 'Custom Swag', 'Wholesale Merchandise',
-  'Bulk Order', 'Brand Awareness', 'Employee Recognition',
-  'Corporate Appreciation', 'Event Handout', 'Marketing Campaign',
-  'Party Favor', 'Grand Opening', 'Safety Award',
-  'Sales Incentive', 'Wellness Program', 'Eco Friendly',
-  'Made Sustainably', 'Welcome Kit', 'Trade Show',
-  'Fundraiser Premium', 'School Spirit', 'Holiday Present',
-  'Staff Reward', 'Client Thank You', 'Volunteer Salute',
-  'Donor Token', 'Sponsor Spotlight', 'Onboarding Bundle',
-  'Anniversary Keepsake', 'Retirement Celebration', 'Conference Giveaway',
-  'Expo Souvenir', 'Convention Prize', 'Office Stationery',
-  'Desk Accessory', 'Travel Companion', 'Outdoor Essential',
-  'Everyday Carry', 'Stocking Stuffer', 'New Hire',
-  'Customer Retention', 'Team Building', 'Direct Mailer',
-  'Print Advertising', 'Point Of Sale', 'Custom Branding',
-  'Promo Merchandise', 'Seasonal Parcel', 'Executive Thank You Gifts',
-]
-
-function cleanKeywordList(input: unknown, ctx: KeywordFillContext = {}, pad = true): string[] {
-  const list: string[] = []
-  const seenGroups = new Set<string>()
-  const seenWords = new Set<string>()
-  const tryPush = (s: string): boolean => {
-    const cleaned = cleanKeyword(s)
-    if (!cleaned) return false
-    // 单复数归一后再判重，避免 Bottle / Bottles 各占一组被下游工具合并
-    const words = cleaned.toLowerCase().split(/\s+/).map((w) => singularWord(w))
-    if (new Set(words).size !== words.length) return false
-    if (words.some((w) => seenWords.has(w))) return false
-    seenGroups.add(cleaned.toLowerCase())
-    for (const w of words) seenWords.add(w)
-    list.push(cleaned)
-    return true
-  }
-  for (const s of arr(input)) {
-    if (list.length >= LIMITS.keywordMax) break
-    tryPush(s)
-  }
-  // 不足 30 组：先用「属性 + 产品名词」补真实搜索词（每个名词只能进一组：单词级唯一）
-  if (pad && list.length < LIMITS.keywordMax) {
-    const attrs = keywordFillAttrs(ctx)
-    for (const noun of keywordFillNouns(ctx)) {
-      for (const attr of attrs) {
-        if (list.length >= LIMITS.keywordMax) break
-        tryPush(`${attr} ${noun}`)
-      }
-      if (list.length >= LIMITS.keywordMax) break
-    }
-  }
-  // 仍然不够才用通用词兜底
-  if (pad && list.length < LIMITS.keywordMax) {
-    for (const f of KEYWORD_GENERIC_FILLERS) {
-      if (list.length >= LIMITS.keywordMax) break
-      tryPush(f)
-    }
-  }
-  return list
-}
-
-/** 从 AI 原始 JSON 抽关键词补齐上下文（标题 / 描述 / 类目 / ASI 类型） */
-function fillCtxFromRaw(raw: Record<string, unknown>): KeywordFillContext {
-  return {
-    title: String(raw.title ?? ''),
-    description: String(raw.description ?? ''),
-    category: typeof raw.category === 'string' ? raw.category : '',
-    categories: Array.isArray(raw.categories) ? (raw.categories as unknown[]).map(String) : [],
-    typeOfProduct: typeof raw.typeOfProduct === 'string' ? raw.typeOfProduct : '',
-  }
-}
-
-/**
- * 关键词补词（第二轮 AI）：首轮不足 30 组时，按同一套 KEYWORD BUILD PROCESS 让 AI 再补，
- * 避免程序化填充词（通用词）抢先占位。失败不抛错，交给后面的程序兜底。
- */
-async function topUpKeywordGroups(
-  source: SourceInfo,
-  listing: Partial<Listing>,
-  similar: SimilarResearch | null | undefined,
-  settings: Settings,
-  productId: string | null
-): Promise<string[]> {
-  const existing = Array.isArray(listing.keywords) ? listing.keywords : []
-  const need = LIMITS.keywordMax - existing.length
-  if (need <= 0 || !settings.aiApiKey?.trim()) return existing
-  try {
-    const { system, user } = buildKeywordTopUpPrompt({ source, listing, similar, used: existing, need })
-    const raw = await callChatJson<{ keywords?: unknown }>(settings, system, user, 0.6, [], {
-      task: 'keywordTopUp',
-      productId,
-    })
-    const extra = Array.isArray(raw.keywords)
-      ? raw.keywords.map((x) => String(x))
-      : String(raw.keywords ?? '').split(/[,，\n]/)
-    return cleanKeywordList([...existing, ...extra], {
-      title: listing.title,
-      description: listing.description,
-      category: listing.category,
-      categories: listing.categories,
-      typeOfProduct: listing.typeOfProduct,
-    })
-  } catch {
-    // 补词失败不影响主流程：沿用首轮结果，程序兜底会接管
-    return existing
-  }
+  return result
 }
 
 function ensureRushSuffix(s: string): string {
@@ -970,14 +757,8 @@ export function applyQc(listing: Listing, contextTexts: string[] = []): Listing 
   let title = listing.title
   let summary = listing.summary
   let description = listing.description
-  // 关键词：上限 30 组；不足 30 组时自动补齐（与 AI 生成规则一致）
-  let keywords = cleanKeywordList(listing.keywords, {
-    title: listing.title,
-    description: listing.description,
-    category: listing.category,
-    categories: listing.categories,
-    typeOfProduct: listing.typeOfProduct,
-  })
+  // 关键词：完整词组去重，最多30组；不足30组不自动填充无依据词汇。
+  let keywords = cleanKeywordList(listing.keywords)
 
   if (title.length > LIMITS.title) {
     issues.push(`标题 ${title.length} 字符，超出 ${LIMITS.title} 限制`)
@@ -1378,13 +1159,7 @@ function normalizeListing(
     title: String(raw.title ?? '').trim(),
     summary: String(raw.summary ?? '').trim(),
     description: String(raw.description ?? '').trim(),
-    keywords: cleanKeywordList(raw.keywords ?? (typeof raw.keywords === 'string' ? raw.keywords : ''), {
-      title: String(raw.title ?? ''),
-      description: String(raw.description ?? ''),
-      category: primaryCategory,
-      categories,
-      typeOfProduct: String(raw.typeOfProduct ?? ''),
-    }),
+    keywords: cleanKeywordList(raw.keywords ?? ''),
     category: primaryCategory,
     typeOfProduct: (() => {
       const hit = pickEnum(ASI_CATEGORIES, normalizeAsiCategory(String(raw.typeOfProduct ?? '')), '')
@@ -1466,7 +1241,7 @@ export async function generateListing(
     productId: productId ?? null,
   })
   // 首轮不满 30 组 → 按同一套 KEYWORD BUILD PROCESS 让 AI 再补一轮（程序兜底排在它之后）
-  const firstPass = cleanKeywordList(raw.keywords ?? '', fillCtxFromRaw(raw), false)
+  const firstPass = cleanKeywordList(raw.keywords ?? '')
   if (firstPass.length < LIMITS.keywordMax) {
     raw.keywords = await topUpKeywordGroups(
       source,
@@ -1710,13 +1485,6 @@ export async function regenerateListingFields(
   }
   if ('keywords' in out) {
     const kws = Array.isArray(out.keywords) ? (out.keywords as string[]) : []
-    const ctx = {
-      title: listing?.title ?? '',
-      description: listing?.description ?? '',
-      category: listing?.category ?? '',
-      categories: listing?.categories ?? [],
-      typeOfProduct: listing?.typeOfProduct ?? '',
-    }
     // 重生成同样可能不足 30 组：先按同一套流程让 AI 补词，程序兜底排在它之后
     const topped =
       kws.length < LIMITS.keywordMax
@@ -1733,7 +1501,7 @@ export async function regenerateListingFields(
             null
           )
         : kws
-    out.keywords = cleanKeywordList(topped, ctx)
+    out.keywords = cleanKeywordList(topped)
   }
   // 枚举校验：重生成的枚举字段必须落在合法值域（模糊归一化匹配），避免 AI 近似值被静默丢弃或非法值混入导出
   if ('themes' in out) {
