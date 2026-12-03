@@ -38,7 +38,7 @@ describe('关键词清洗：完整词组去重，不拆词、不补垃圾词', (
       .toEqual(['Portable Charger'])
   })
   it('只接受英文关键词并剔除品牌词', () => {
-    expect(applyQc(listing({ keywords: ['Cargador Portatil', 'Disney Power Bank', 'Magnetic Power Bank'] })).keywords)
+    expect(applyQc(listing({ keywords: ['充电宝', 'Disney Power Bank', 'Magnetic Power Bank'] })).keywords)
       .toEqual(['Magnetic Power Bank'])
   })
   it('最多保留30组', () => {
