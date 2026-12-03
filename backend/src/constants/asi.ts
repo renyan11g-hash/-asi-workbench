@@ -542,22 +542,15 @@ export const ILOVECARGO_RULES = [
  *  注意：这是「可参考词」而非「必选词」，与产品强相关才用。
  */
 export const SEED_KEYWORDS: readonly string[] = [
-  // 用户词库核心（unique / custom / best / high quality / luxury / most popular ...）
-  'Unique', 'Custom', 'Best', 'High Quality', 'Luxury', 'Most Popular',
-  'Cheap', 'Durable', 'In Stock', 'Portable', 'Wholesale', 'Promotional',
-  'Branded', 'Printed', 'Logo', 'Gift', 'Customized', 'Bulk', 'Customizable',
-  'Personalized', 'Nice', 'Blank', 'Amazon',
-  // 用户词库扩展（连写词拆分：unique creative practical / custom item budget / ...）
-  'Creative', 'Practical', 'Item', 'Budget', 'Universal', 'Advertising',
-  'Giveaway', 'Brilliant', 'Top', 'Gifts', 'Premium', 'Natural', 'Useful',
-  'Personal', 'Personalization', 'Multipurpose', 'Product', 'Products',
-  'Good', 'New', 'Promotions', 'Ultra', 'Modern', 'Simple',
-  // 商务 / 场景
-  'Corporate', 'Trade Show', 'Employee', 'Campaign', 'Welcome Kit', 'Office',
-  // 库存 / 物流
-  'Free Shipping', 'Fast Shipping',
-  // ASI 平台高频
-  'Amazon Prime',
+  // 促销品采购与赠礼场景候选词；AI 必须按具体产品相关性筛选，不得机械填入
+  'Corporate Gifts', 'Trade Show Giveaways', 'Conference Giveaways',
+  'Employee Gifts', 'Client Appreciation Gifts', 'Customer Appreciation Gifts',
+  'Welcome Kit Gifts', 'Onboarding Gifts', 'Event Giveaways',
+  'Promotional Giveaways', 'Corporate Swag', 'Trade Show Swag',
+  'Conference Swag', 'Branded Merchandise', 'Promotional Products',
+  'Employee Recognition Gifts', 'Anniversary Gifts', 'Retirement Gifts',
+  'Fundraiser Gifts', 'School Spirit Gifts', 'Office Gifts', 'Travel Gifts',
+  'Outdoor Gifts', 'Campaign Merchandise',
 ]
 
 /** 已知品牌词黑名单（出现即在 Description/Title/Keywords 中剔除，避免被当成违规主体） */
