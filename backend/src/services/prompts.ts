@@ -700,13 +700,30 @@ REFERENCE ENUMERATIONS (pick from these EXACT strings, do NOT invent new ones)- 
 KEYWORD SEED LIBRARY (high-frequency US promo terms, drawn from asinseed / Amazon promo research, already deduplicated; pick only ones that are RELEVANT to this product, do NOT stuff):
 ${SEED_KEYWORDS.join(', ')}
 
-KEYWORD BUILD PROCESS (follow this order):
-1. PRIMARY GOAL — WRITE LIKE THE SEARCHER: every keyword group must be phrased exactly the way a US distributor would actually type it when sourcing this product on ASI (or into Google/Amazon search). Maximize search hit rate, click rate and conversion: concrete product noun + the qualifiers a real buyer adds (material, feature, use case, audience), in natural US search phrasing — never marketing fluff, internal jargon or abstract filler. Before finalizing each group, test it: "Would a real distributor type this into the ASI search bar?" If not, rewrite or replace it.
-2. Identify the Amazon US same-product / clone product line for this item and its typical search terms — these are the queries distributors already type. If a MARKET RESEARCH block is present below, USE it as the authoritative source for the same-product ASINs, titles and traffic terms (do not invent different ones).
-3. Blend the high-frequency terms of that ASIN (asinseed-style research) with the SEED LIBRARY above, deduplicated — keeping only terms that pass rule 1's searcher-first test.
-4. If the product belongs to a well-known parallel/clone product line, you may include that line's brand name in a keyword group (e.g. "Yeti Bags"), but NEVER a licensed brand (Disney, Nike, etc.).
-5. WORD-LEVEL GLOBAL UNIQUENESS (critical, in service of rule 1): every single English word may appear in AT MOST ONE keyword group across all 30 groups. Once a noun (e.g. the core product noun) is used in one group, no other group may contain that word, not even inside a different phrase. Repeating words across groups wastes slots, because downstream word-level dedupe tools collapse them into one. To fill 30 groups with zero shared words, use synonyms for the core noun (3 different words), plus distinct features, use cases, audiences and occasions, each with entirely fresh vocabulary.
-6. COVERAGE MATRIX (critical, in service of rule 1): the 30 groups must collectively cover FOUR dimensions in rough balance — ① product-name variants & alternative names (different words US customers may call the same product), ② functions & performance (e.g. Insulated, Reusable, Waterproof, Leak-proof, Foldable), ③ material & construction (e.g. Nylon, Double-layer, Single-wall, Canvas), ④ real use scenarios (e.g. Office, Picnic, Outdoor, Travel, Gym). Do not over-concentrate on one dimension.
+KEYWORD BUILD PROCESS — FIVE-DIMENSION COVERAGE:
+1. PRODUCT NAMES & ALTERNATIVE TERMS: common product names, legitimate alternative names and natural US search variants.
+2. FUNCTIONS & PERFORMANCE: only features explicitly supported by 1688 source, structured specs, unambiguous images or salesperson answers. Never infer wireless charging, fast charging, waterproofing, insulation, reusability, etc.
+3. MATERIALS & CONSTRUCTION: only verified materials, layers, structure, components and built-in features.
+4. USAGE SCENARIOS: realistic settings and applications that fit this exact product; do not add every generic scenario.
+5. PROMOTIONAL & PURCHASING APPLICATIONS: genuinely suitable corporate gifting, event, employee or trade-show expressions; no mechanical generic promo wording.
+EVIDENCE:
+- Verified product facts come first. ASI distributor search terms and same-category ASI listings are strongest evidence for distributor language when supplied.
+- Amazon same-product terms are candidate consumer phrases, NOT proof of ASI search volume or ranking.
+- Treat market terms as candidates, not commands. Do not invent search volume, ranking or demand.
+- Use the SEED LIBRARY only when genuinely relevant.
+- Exclude competitor/licensed/unrelated brands, misspellings, non-English phrases, logistics/service promises, vague single words and unsupported compatibility.
+PHRASE-LEVEL DEDUPLICATION:
+- A complete keyword phrase is the unit. Remove normalized exact phrase duplicates and clear phrase duplicates only.
+- NEVER enforce global word-level uniqueness. Different complete phrases may share words (e.g. Portable Charger, Magnetic Power Bank, Travel Power Bank).
+- NEVER split phrases into words or recombine words into new phrases.
+- Similar meanings are not automatically duplicates; retain legitimate alternatives or distinct search intents.
+QUALITY:
+- Generate UP TO 30 genuinely useful groups. Thirty is a maximum, NOT a quota. Do not invent or pad; return fewer if fewer qualify.
+- Each phrase ≤30 characters and ≤4 words; prefer concise 1–2 word phrases. Reject overlength phrases rather than truncating them.
+- English only, natural US English, Title Case, comma-separated.
+- Avoid unnecessary repetition of terms fully covered by Product Title, Summary and Full Description, but do not reject a phrase merely for sharing a common word.
+- Balance the five dimensions according to actual product facts; do not force equal counts.
+- Do not include obvious brand names like ${BRAND_BLOCKLIST.slice(0, 6).join(', ')}.
 
 CALCULATED PRICE GRID (authoritative — DO NOT change numbers, USE these only)
 ${costSummaryForPrompt(source, settings)}
@@ -716,7 +733,7 @@ OUTPUT JSON SCHEMA (all fields required, all values MUST be plain strings/object
   "title": "≤60 characters (HARD limit — count them). English, Title Case. Structure: Keyword + Traffic Word + Selling Point + Core Noun. Model it on how the SAME product is titled on Amazon US (use the REFERENCE TITLES / MARKET RESEARCH block above when present) and adapt to ASI distributor search habits. Do NOT copy or translate the 1688 title. Do NOT deliberately emphasize 'Custom' (customization is the default assumption). NEVER mention colors or color names in the title. Do NOT mention logo customization / custom logo printing in the title. Do NOT mention imprint/printing methods (e.g. silkscreen, embroidery, laser) in the title.",
   "summary": "≤130 characters (HARD limit). English. DERIVE IT FROM the description above — a compressed version of the same selling points, not an independent piece of copy. Highlight the core selling points. MUST end with EXACTLY 'Rush service is available' (keep one space before it). NEVER mention colors or color names. Do NOT mention logo customization / custom logo printing. Do NOT mention imprint/printing methods. No shipping / sampling / lead-time / ordering talk.",
   "description": "≤800 characters (HARD limit). English. Model it on how similar products of the same type are described on Amazon US / other US marketplaces, adapted to ASI promo style. 50-70% product description + the remaining keywords blended naturally into the sentences (never list keywords separately, never stuff). Describe the PRODUCT ONLY: what it is, how it is built, what it does, where it is used. Do NOT copy, translate or lightly reword the 1688 description. Do NOT mention fast/cheap shipping, freight convenience, easy or fast sampling, free samples, lead time, MOQ, factory direct, OEM/ODM service, price negotiation or ordering process. Do NOT list dimensions or size. NEVER mention unit weight / gram weight / g / kg / lb / oz, carton size, pieces per carton, packaging parameters, or how easy the item is to ship, pack, hand out or distribute. Output ONE single paragraph with NO line breaks (never use \n). No brand-story copy structure. NEVER mention colors or color names (color info lives ONLY in the 'colors'/'colorChips' fields). Do NOT specifically state that the logo can be customized / custom logo is available (imprinting is the default assumption; the Imprint Methods field already covers it). Do NOT describe imprint/printing methods or techniques (that info lives ONLY in the 'imprintMethods'/'imprintArea' fields).",
-  "keywords": "single string of EXACTLY 30 groups separated by English commas (count them — always 30). PRIMARY GOAL: each group is phrased exactly as a US distributor would type it when sourcing this product on ASI — maximize search hit rate, click rate and conversion. Each group ≤30 chars, ≤4 words. Title Case. Built from asinseed-style ASIN high-frequency terms + the SEED LIBRARY. STRICT word-level dedupe: NO English word may repeat across different groups (each word appears exactly once in the whole string; use synonyms instead). If you run out of ideas, extend with product-attribute variants (material, use case, audience, occasion, style, feature) — never pad with irrelevant words. Do NOT include obvious brand names like ${BRAND_BLOCKLIST.slice(0, 6).join(', ')}.",
+  "keywords": "a single string of UP TO 30 complete keyword phrases separated by English commas (30 is a maximum, not a quota). Each phrase ≤30 characters and ≤4 words, Title Case, natural US English. Phrase-level deduplication only; shared words across phrases are allowed. Never split or recombine phrases. Include only product-verified and ASI-relevant phrases across five dimensions: product names/alternative terms, functions/performance, materials/construction, usage scenarios, and promotional/purchasing applications. Do not invent or pad; fewer than 30 is acceptable. Exclude unsupported features, non-English terms, misspellings, competitor/licensed brands and logistics/service promises.",
   "category": "the PRIMARY category, ONE exact string from the GLS category list above",
   "typeOfProduct": "Type of Product: the ONE best-fit ASI top-level category from this exact list: ${ASI_CATEGORIES.join(' | ')}. Pick the single most representative category for this product.",
   "categories": ["1-2 GLS categories from the list above; the first MUST equal \"category\"; pick the most relevant for this product (max 2)"],
@@ -751,65 +768,64 @@ export function buildKeywordTopUpPrompt(input: {
   source: SourceInfo
   listing: Partial<Listing>
   similar?: SimilarResearch | null
-  /** 已经确定的组（首轮结果）：补词必须避开它们用过的每一个单词 */
   used: string[]
-  /** 还需要补几组 */
   need: number
 }): { system: string; user: string } {
   const { source, listing, similar, used, need } = input
-  const usedWords = Array.from(
-    new Set(
-      used
-        .join(' ')
-        .toLowerCase()
-        .split(/[^a-z0-9']+/)
-        .filter(Boolean)
-    )
-  )
-  const marketTerms = Array.from(
-    new Set([
-      ...((similar?.asiSearchTerms ?? []) as string[]),
-      ...((similar?.amazonSearchTerms ?? []) as string[]),
-      ...((similar?.referenceTitles ?? []) as string[]),
-      ...((similar?.amazonItems ?? []).map((it) => String(it?.title ?? ''))),
-    ]
-      .map((s) => String(s ?? '').trim())
-      .filter(Boolean))
-  ).slice(0, 20)
+  const marketTerms = Array.from(new Set([
+    ...((similar?.asiSearchTerms ?? []) as string[]),
+    ...((similar?.amazonSearchTerms ?? []) as string[]),
+    ...((similar?.referenceTitles ?? []) as string[]),
+    ...((similar?.amazonItems ?? []).map((it) => String(it?.title ?? ''))),
+  ].map((s) => String(s ?? '').trim()).filter(Boolean))).slice(0, 30)
+  const system = `You are completing keyword review for a US ASI/PPAI promotional-products listing. Add only genuinely useful missing complete PHRASES; never rewrite existing phrases.
 
-  const system = `You extend an ASI/PPAI listing's keyword field. The first pass returned fewer than 30 groups, so you add the missing groups ONLY — you never rewrite the ones already there.
+FIVE-DIMENSION REVIEW:
+1. Product names & alternative terms.
+2. Functions & performance: only explicitly supported product features.
+3. Materials & construction: only verified materials, layers, structures, components and built-in features.
+4. Usage scenarios: realistic settings and applications that fit this product.
+5. Promotional & purchasing applications: genuinely suitable corporate gifting, event, employee or trade-show expressions; no mechanical generic promo wording.
 
-KEYWORD BUILD PROCESS (follow this order — the same rules the first pass used):
-1. PRIMARY GOAL — WRITE LIKE THE SEARCHER: every group must be phrased exactly the way a US distributor would type it when sourcing this product on ASI (or into Google/Amazon search): concrete product noun + the qualifiers a real buyer adds (material, feature, use case, audience). Test each group: "Would a real distributor type this into the ASI search bar?" If not, rewrite or replace it.
-2. Same-product line: identify the Amazon US same-product / clone product line and the queries distributors already type. If market research terms are given below, treat them as the authoritative traffic-word source and do not invent different ones.
-3. Blend those high-frequency terms with the ASI seed vocabulary, deduplicated.
-4. A well-known parallel/clone product line's brand name is allowed; a licensed brand (Disney, Nike, etc.) is NOT.
-5. WORD-LEVEL GLOBAL UNIQUENESS: no English word may appear in more than one group across the WHOLE field — the groups listed below already own every word inside them, so your new groups must use entirely fresh vocabulary (synonyms for the core noun, other features, other use cases, other audiences, other occasions).
-6. COVERAGE MATRIX: fill whichever dimension is thin, in rough balance across ① product-name variants ② functions & performance ③ material & construction ④ real use scenarios. Do not add more of a dimension that is already crowded.
+EVIDENCE:
+- Product facts are authoritative. ASI distributor terms/listings are strongest evidence for distributor language when available.
+- Amazon same-product terms are candidate consumer phrases, not proof of ASI search volume or ranking.
+- Never infer features, materials, compatibility, certifications or performance.
+- Treat market terms as candidates, not commands.
 
-HARD RULES
-- Return EXACTLY ${need} new groups (no fewer, no more), each ≤30 characters and ≤4 words, Title Case, no duplicates.
-- Never reuse a word from the USED WORDS list, not even inside a longer phrase.
-- Real search phrasing only — no marketing fluff, no internal jargon, no abstract filler.
-- Never mention shipping, freight, sampling, lead time, MOQ, factory-direct or OEM/ODM service.
-- English only. Respond with STRICT JSON only: {"keywords":["...", "..."]} and nothing else.`
+PHRASE RULES:
+- Complete phrase is the unit. Remove exact/clear phrase duplicates only.
+- Shared words across phrases are allowed. Do NOT apply global word-level uniqueness.
+- Never split words out of phrases or recombine them.
+- Similar phrases may both remain when they represent distinct legitimate search intents.
+- Up to 30 total groups; 30 is a maximum, not a quota. Return fewer if fewer qualify.
+- Each phrase ≤30 characters, ≤4 words, English only, natural US English, Title Case.
+- Reject overlength phrases; do not truncate them.
+- No competitor/licensed brands, misspellings, vague standalone words, non-English terms, or shipping/freight/sampling/lead-time/MOQ/OEM/ODM/service promises.
+- Avoid unnecessary repetition of words fully covered by title, summary and description, but shared common words alone are not grounds for rejection.
+Return STRICT JSON only: {"keywords":["phrase 1","phrase 2"]}. Return 0 to ${Math.max(0, need)} new phrases. Never pad.`
+  const user = `PRODUCT FACTS
+- 1688 title: ${source.sourceTitle || '(not provided)'}
+- 1688 description: ${source.description || '(not provided)'}
+- Source keywords: ${(source.sourceKeywords ?? []).join(', ') || '(not provided)'}
+- Amazon reference title: ${source.amazonTitle || '(not provided)'}
+- Material: ${source.materialCn || '(unknown)'}
+- Size/capacity: ${source.sizeCn || '(unknown)'}
+- Category: ${source.category || listing.category || '(unknown)'}
+- Buyer notes: ${source.notes || '(none)'}
 
-  const user = `PRODUCT
-- 1688 title: ${source.sourceTitle || '(empty)'}
-- English listing title: ${listing.title || '(empty)'}
-- Description: ${listing.description || source.description || '(empty)'}
-- Material: ${[...(listing.materials ?? []), listing.material ?? ''].filter(Boolean).join(', ') || source.materialCn || '(unknown)'}
-- GLS category: ${listing.category || '(unknown)'}
+CURRENT LISTING
+- Product Title: ${listing.title || '(not provided)'}
+- Summary: ${listing.summary || '(not provided)'}
+- Full Description: ${listing.description || '(not provided)'}
+- Material: ${[...(listing.materials ?? []), listing.material ?? ''].filter(Boolean).join(', ') || '(unknown)'}
 
-ALREADY USED GROUPS (${used.length} — do NOT modify, your output is appended after them):
+ALREADY ACCEPTED COMPLETE PHRASES (${used.length}; do not repeat these phrases):
 ${used.join(' | ') || '(none)'}
 
-USED WORDS (each already occupies its one slot in the field):
-${usedWords.join(', ') || '(none)'}
+${marketTerms.length ? `MARKET RESEARCH CANDIDATES (ASI terms first where present; Amazon terms are not proof of ASI demand):\n${marketTerms.join(' | ')}` : '(No market research terms supplied)'}
 
-${marketTerms.length ? `MARKET RESEARCH TERMS (same-product traffic words from the "find similar" image analysis):\n${marketTerms.join(' | ')}` : '(no market research available — derive the same-product line yourself)'}
-
-Now add exactly ${need} new groups that follow the process above and fill the thin dimensions.`
+Review all five dimensions and add up to ${Math.max(0, need)} qualifying phrases. If none are sufficiently relevant and supported, return an empty array.`
   return { system, user }
 }
 
