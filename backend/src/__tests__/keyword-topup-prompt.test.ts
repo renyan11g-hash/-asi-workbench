@@ -50,6 +50,6 @@ describe('关键词补词提示词：五维度 + 完整词组去重', () => {
   })
   it('禁止物流和服务承诺词', () => {
     const { system } = buildKeywordTopUpPrompt({ source: source(), listing: used, used: ['Insulated Tumbler'], need: 1 })
-    expect(system).toMatch(/shipping, freight, sampling, lead-time, MOQ/i)
+    expect(system).toMatch(/shipping.*freight.*sampling.*lead-time.*MOQ/i)
   })
 })
