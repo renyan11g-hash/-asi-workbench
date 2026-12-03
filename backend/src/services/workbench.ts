@@ -741,7 +741,7 @@ async function topUpKeywordGroups(
   settings: Settings,
   productId: string | null
 ): Promise<string[]> {
-  const existing = Array.isArray(listing.keywords) ? listing.keywords : []
+  const existing = cleanKeywordList(Array.isArray(listing.keywords) ? listing.keywords : [])
   const need = LIMITS.keywordMax - existing.length
   if (need <= 0 || !settings.aiApiKey?.trim()) return cleanKeywordList(existing)
   try {
@@ -1274,6 +1274,7 @@ export async function generateListing(
       source,
       {
         title: String(raw.title ?? ''),
+        summary: String(raw.summary ?? ''),
         description: String(raw.description ?? ''),
         keywords: firstPass,
         category: typeof raw.category === 'string' ? raw.category : '',
@@ -1511,7 +1512,7 @@ export async function regenerateListingFields(
     }
   }
   if ('keywords' in out) {
-    const kws = Array.isArray(out.keywords) ? (out.keywords as string[]) : []
+    const kws = cleanKeywordList(Array.isArray(out.keywords) ? (out.keywords as string[]) : [])
     const ctx = {
       title: listing?.title ?? '',
       summary: listing?.summary ?? '',
