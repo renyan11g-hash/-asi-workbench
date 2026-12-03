@@ -733,6 +733,33 @@ function cleanKeywordList(input: unknown): string[] {
   return result
 }
 
+/** 第二轮 AI 补词：只补充有依据的完整词组；不足30组时允许结束，不使用程序化填充。 */
+async function topUpKeywordGroups(
+  source: SourceInfo,
+  listing: Partial<Listing>,
+  similar: SimilarResearch | null | undefined,
+  settings: Settings,
+  productId: string | null
+): Promise<string[]> {
+  const existing = Array.isArray(listing.keywords) ? listing.keywords : []
+  const need = LIMITS.keywordMax - existing.length
+  if (need <= 0 || !settings.aiApiKey?.trim()) return cleanKeywordList(existing)
+  try {
+    const { system, user } = buildKeywordTopUpPrompt({ source, listing, similar, used: existing, need })
+    const raw = await callChatJson<{ keywords?: unknown }>(settings, system, user, 0.6, [], {
+      task: 'keywordTopUp',
+      productId,
+    })
+    const extra = Array.isArray(raw.keywords)
+      ? raw.keywords.map((x) => String(x))
+      : String(raw.keywords ?? '').split(/[,，\\n]/)
+    return cleanKeywordList([...existing, ...extra])
+  } catch {
+    // 补词失败时保留首轮合格词组，不用程序化泛词填充。
+    return cleanKeywordList(existing)
+  }
+}
+
 function ensureRushSuffix(s: string): string {
   const trimmed = (s ?? '').trim()
   if (!trimmed) return 'Rush service is available'
@@ -1485,6 +1512,14 @@ export async function regenerateListingFields(
   }
   if ('keywords' in out) {
     const kws = Array.isArray(out.keywords) ? (out.keywords as string[]) : []
+    const ctx = {
+      title: listing?.title ?? '',
+      summary: listing?.summary ?? '',
+      description: listing?.description ?? '',
+      category: listing?.category ?? '',
+      categories: listing?.categories ?? [],
+      typeOfProduct: listing?.typeOfProduct ?? '',
+    }
     // 重生成同样允许不足30组：AI 只补充有依据的完整词组，不做程序兜底凑词。
     const topped =
       kws.length < LIMITS.keywordMax
