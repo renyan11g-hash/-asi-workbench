@@ -1520,14 +1520,6 @@ export async function regenerateListingFields(
       categories: listing?.categories ?? [],
       typeOfProduct: listing?.typeOfProduct ?? '',
     }
-    const ctx = {
-      title: listing?.title ?? '',
-      summary: listing?.summary ?? '',
-      description: listing?.description ?? '',
-      category: listing?.category ?? '',
-      categories: listing?.categories ?? [],
-      typeOfProduct: listing?.typeOfProduct ?? '',
-    }
     // 重生成同样允许不足30组：AI 只补充有依据的完整词组，不做程序兜底凑词。
     const topped =
       kws.length < LIMITS.keywordMax
