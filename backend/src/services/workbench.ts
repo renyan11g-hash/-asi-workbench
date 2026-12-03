@@ -752,7 +752,7 @@ async function topUpKeywordGroups(
     })
     const extra = Array.isArray(raw.keywords)
       ? raw.keywords.map((x) => String(x))
-      : String(raw.keywords ?? '').split(/[,，\\n]/)
+      : String(raw.keywords ?? '').split(/[,，\n]/)
     return cleanKeywordList([...existing, ...extra])
   } catch {
     // 补词失败时保留首轮合格词组，不用程序化泛词填充。
