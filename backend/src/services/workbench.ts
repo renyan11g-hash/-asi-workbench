@@ -1240,7 +1240,7 @@ export async function generateListing(
     task: 'listing',
     productId: productId ?? null,
   })
-  // 首轮不满 30 组 → 按同一套 KEYWORD BUILD PROCESS 让 AI 再补一轮（程序兜底排在它之后）
+  // 首轮少于30组 → AI 可补充仍有依据的完整词组；不合格时允许少于30组。
   const firstPass = cleanKeywordList(raw.keywords ?? '')
   if (firstPass.length < LIMITS.keywordMax) {
     raw.keywords = await topUpKeywordGroups(
@@ -1485,7 +1485,7 @@ export async function regenerateListingFields(
   }
   if ('keywords' in out) {
     const kws = Array.isArray(out.keywords) ? (out.keywords as string[]) : []
-    // 重生成同样可能不足 30 组：先按同一套流程让 AI 补词，程序兜底排在它之后
+    // 重生成同样允许不足30组：AI 只补充有依据的完整词组，不做程序兜底凑词。
     const topped =
       kws.length < LIMITS.keywordMax
         ? await topUpKeywordGroups(
